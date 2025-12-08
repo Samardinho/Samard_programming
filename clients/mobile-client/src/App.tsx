@@ -63,6 +63,7 @@ function App() {
     ws.onopen = () => {
       console.log('Connected to WebSocket server');
       setMessage('Connected to server');
+      setError(''); // Clear any connection errors when connection succeeds
     };
 
     ws.onmessage = (event) => {

@@ -35,12 +35,12 @@ h3 {
 }
 
 .message {
-  background: #d4edda;
-  color: #155724;
+  background: #d1ecf1;
+  color: #0c5460;
   padding: 12px;
   border-radius: 8px;
   margin-bottom: 16px;
-  border: 1px solid #c3e6cb;
+  border: 1px solid #bee5eb;
 }
 
 .error {
@@ -78,7 +78,7 @@ input[type="text"]:focus {
 
 button {
   padding: 12px 24px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #00d4ff 0%, #090979 100%);
   color: white;
   border: none;
   border-radius: 8px;
@@ -90,7 +90,7 @@ button {
 
 button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 212, 255, 0.4);
 }
 
 button:active:not(:disabled) {

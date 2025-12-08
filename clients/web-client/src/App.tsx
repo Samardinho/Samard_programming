@@ -77,6 +77,7 @@ function App() {
     ws.onopen = () => {
       console.log('Connected to WebSocket server');
       setMessage('Connected to server');
+      setError(''); // Clear any connection errors when connection succeeds
     };
 
     ws.onmessage = (event) => {
@@ -532,7 +533,7 @@ function App() {
                               minHeight: '60px',
                               fontSize: '32px',
                               fontWeight: 'bold',
-                              color: cellValue === 'X' ? '#e74c3c' : cellValue === 'O' ? '#3498db' : '#333',
+                              color: cellValue === 'X' ? '#ff6b6b' : cellValue === 'O' ? '#00d4ff' : '#333',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center'
