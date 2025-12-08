@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import './App.css';
-import { type Board, type Player } from './gameLogic';
 
 interface ClientMessage {
   type: string;
@@ -410,32 +409,51 @@ function App() {
 
             {/* Display the board after each turn */}
             <div className="board">
-              {gameState.board.map((row, rowIndex) => (
-                <div key={rowIndex} className="board-row">
-                  {row.map((cell, colIndex) => {
-                    // Get cell value: show X, O, or empty space
-                    const cellValue = cell || ' ';
-                    const isCellTaken = cell !== null;
-                    const canClick = isMyTurn() && !isCellTaken && gameState.status === 'playing';
-                    
-                    return (
-                      <button
-                        key={`${rowIndex}-${colIndex}`}
-                        className="cell"
-                        onClick={() => {
-                          // Prevent choosing a cell that is already taken
-                          if (canClick) {
-                            handleMakeMove(rowIndex, colIndex);
-                          }
-                        }}
-                        disabled={!canClick}
-                      >
-                        {cellValue}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+              {gameState.board && gameState.board.length === 3 ? (
+                gameState.board.map((row, rowIndex) => (
+                  <div key={rowIndex} className="board-row">
+                    {row && row.length === 3 ? (
+                      row.map((cell, colIndex) => {
+                        // Get cell value: explicitly handle null/undefined to show X, O, or empty space
+                        const cellValue = (cell === null || cell === undefined || cell === '') ? ' ' : String(cell);
+                        const isCellTaken = cell !== null && cell !== undefined && cell !== '';
+                        const canClick = isMyTurn() && !isCellTaken && gameState.status === 'playing';
+                        
+                        return (
+                          <button
+                            key={`${rowIndex}-${colIndex}`}
+                            className="cell"
+                            onClick={() => {
+                              // Prevent choosing a cell that is already taken
+                              if (canClick) {
+                                handleMakeMove(rowIndex, colIndex);
+                              }
+                            }}
+                            disabled={!canClick}
+                            style={{ 
+                              minWidth: '60px', 
+                              minHeight: '60px',
+                              fontSize: '32px',
+                              fontWeight: 'bold',
+                              color: cellValue === 'X' ? '#e74c3c' : cellValue === 'O' ? '#3498db' : '#333',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                            title={`Cell [${rowIndex}, ${colIndex}]: ${cellValue === ' ' ? 'Empty' : cellValue}`}
+                          >
+                            {cellValue === ' ' ? '\u00A0' : cellValue}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <div>Invalid row data</div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div>Board not initialized properly</div>
+              )}
             </div>
 
             {!isMyTurn() && gameState.status === 'playing' && (
