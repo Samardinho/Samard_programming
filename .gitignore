@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+*.log
+.DS_Store
+.env
+.cache/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Capacitor
+.capacitor/
+ios/
+android/
+
+# Build outputs
+*.tsbuildinfo
+

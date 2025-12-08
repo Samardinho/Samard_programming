@@ -1,0 +1,31 @@
+{
+  "name": "distributed-game-system",
+  "version": "1.0.0",
+  "description": "Distributed Two Person Game System with Microservices",
+  "private": true,
+  "workspaces": [
+    "services/*",
+    "clients/*"
+  ],
+  "scripts": {
+    "install:all": "npm install && npm run install:services && npm run install:clients",
+    "install:services": "cd services/user-service && npm install && cd ../room-service && npm install && cd ../game-rules-service && npm install && cd ../websocket-gateway && npm install",
+    "install:clients": "cd clients/cli-client && npm install && cd ../web-client && npm install && cd ../mobile-client && npm install",
+    "build:services": "cd services/user-service && npm run build && cd ../room-service && npm run build && cd ../game-rules-service && npm run build && cd ../websocket-gateway && npm run build",
+    "start:services": "concurrently \"npm run start:user\" \"npm run start:room\" \"npm run start:game\" \"npm run start:gateway\"",
+    "start:user": "cd services/user-service && npm start",
+    "start:room": "cd services/room-service && npm start",
+    "start:game": "cd services/game-rules-service && npm start",
+    "start:gateway": "cd services/websocket-gateway && npm start",
+    "dev:web": "cd clients/web-client && npm run dev",
+    "build:web": "cd clients/web-client && npm run build",
+    "build:mobile": "cd clients/mobile-client && npm run build && cd ../mobile-client && npx cap sync",
+    "setup": "npm run install:all && npm run build:services"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.3"
+  }
+}
+
