@@ -104,7 +104,7 @@ Then open http://localhost:5173 in your browser.
 cd clients/mobile-client
 npm run build
 npx cap sync
-npx cap open android
+npm run dev
 ```
 
 ## WebSocket Message Protocol
