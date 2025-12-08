@@ -10,21 +10,20 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #00d4ff 0%, #090979 100%);
+  background: radial-gradient(circle at top, #1f2937 0%, #020617 45%, #000000 100%);
+  color: #e5e7eb;
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
+  height: 100%;
+  display: block;
 }
 
 #root {
   width: 100%;
-  max-width: 800px;
+  height: 100%;
+  min-height: 100vh;
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
-
