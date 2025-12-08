@@ -97,14 +97,20 @@ class GameClient {
         if (message.payload.gameState) {
           this.gameState = message.payload.gameState;
           this.displayBoard();
-          // If game is still playing, show game menu to allow next move
-          if (this.gameState.status === 'playing') {
+          
+          // Check if game has ended
+          if (this.gameState.status === 'X_WON' || this.gameState.status === 'O_WON' || this.gameState.status === 'DRAW') {
+            // Game has ended - determine winner and show appropriate message
+            this.handleGameEnd(this.gameState.status, this.gameState);
+          } else if (this.gameState.status === 'playing') {
+            // Game is still playing, show game menu to allow next move
             this.showGameMenu();
           }
         }
         if (message.payload.room) {
           console.log(`\nRoom status: ${message.payload.room.status}`);
-          if (message.payload.room.status === 'active' && this.gameState) {
+          // Only show game menu if game is still playing
+          if (message.payload.room.status === 'active' && this.gameState && this.gameState.status === 'playing') {
             this.showGameMenu();
           }
         }
@@ -119,46 +125,13 @@ class GameClient {
       case 'gameOver':
         this.gameState = message.payload.gameState;
         this.displayBoard();
-        const winner = message.payload.winner;
-        const status = message.payload.status || this.gameState.status;
         
-        // Determine winner more reliably
-        let actualWinner = winner;
-        if (!actualWinner && status !== 'DRAW') {
-          // Fallback: determine winner from game state
-          if (status === 'X_WON' && this.gameState.playerXId) {
-            actualWinner = this.gameState.playerXId;
-          } else if (status === 'O_WON' && this.gameState.playerOId) {
-            actualWinner = this.gameState.playerOId;
-          }
-        }
+        // Get game status and determine winner
+        const status = message.payload.status || this.gameState?.status;
+        const gameState = message.payload.gameState || this.gameState;
         
-        // Debug logging
-        console.log('\nGame Over received:', {
-          status,
-          winner,
-          actualWinner,
-          userId: this.userId,
-          playerXId: this.gameState.playerXId,
-          playerOId: this.gameState.playerOId,
-          isWinner: actualWinner && this.userId && String(actualWinner) === String(this.userId)
-        });
-        
-        // Determine message based on game result
-        if (status === 'DRAW') {
-          console.log('\n🤝 It\'s a draw!');
-        } else if (actualWinner && this.userId && String(actualWinner) === String(this.userId)) {
-          // Use String() comparison to handle any type mismatches
-          console.log('\n🎉 You won!');
-        } else if (actualWinner && this.userId) {
-          // There's a winner, but it's not the current user
-          console.log('\n😢 You lost!');
-          console.log(`Winner: ${actualWinner}`);
-        } else {
-          console.log('\n⚠️ Game ended, but winner could not be determined');
-          console.log(`Status: ${status}, Winner ID: ${winner}`);
-        }
-        this.showRoomMenu();
+        // Handle game end - show appropriate message and stop the game
+        this.handleGameEnd(status, gameState, message.payload.winner);
         break;
 
       case 'illegalMove':
@@ -207,16 +180,80 @@ class GameClient {
       console.log(`\nCurrent player: ${this.gameState.currentPlayer} (X always starts)`);
       console.log(`Your symbol: ${mySymbol}`);
       console.log(`Your turn: ${isMyTurn ? 'Yes' : 'No'}`);
-    } else {
-      console.log(`\nGame status: ${this.gameState.status}`);
-      if (this.gameState.status === 'X_WON') {
-        console.log(`Winner: X (Player: ${this.gameState.playerXId})`);
-      } else if (this.gameState.status === 'O_WON') {
-        console.log(`Winner: O (Player: ${this.gameState.playerOId})`);
-      } else if (this.gameState.status === 'DRAW') {
-        console.log(`It's a draw - board is full and no one won`);
-      }
     }
+  }
+
+  /**
+   * Handle game end - display win/loss/draw message and stop the game
+   * @param status - Game status: 'X_WON', 'O_WON', or 'DRAW'
+   * @param gameState - The game state object containing player IDs
+   * @param winnerId - Optional winner ID from server message
+   */
+  handleGameEnd(status: string, gameState: any, winnerId?: string | null) {
+    // Ensure we have a valid userId
+    if (!this.userId) {
+      console.log('\nGame ended (userId not set)');
+      this.showRoomMenu();
+      return;
+    }
+
+    // Normalize status to uppercase for comparison
+    const normalizedStatus = status?.toUpperCase();
+
+    // Handle draw case
+    if (normalizedStatus === 'DRAW') {
+      console.log('\nIt\'s a draw!');
+      this.showRoomMenu();
+      return;
+    }
+
+    // Handle win/loss cases
+    if (normalizedStatus === 'X_WON' || normalizedStatus === 'O_WON') {
+      // Determine winner ID - try multiple sources
+      let actualWinnerId = winnerId;
+
+      // If no winner ID provided, determine from status and gameState
+      if (!actualWinnerId && gameState) {
+        if (normalizedStatus === 'X_WON' && gameState.playerXId) {
+          actualWinnerId = gameState.playerXId;
+        } else if (normalizedStatus === 'O_WON' && gameState.playerOId) {
+          actualWinnerId = gameState.playerOId;
+        }
+      }
+
+      // Compare winner ID with current user ID
+      if (actualWinnerId) {
+        const isWinner = String(actualWinnerId) === String(this.userId);
+        if (isWinner) {
+          console.log('\nYou win!');
+        } else {
+          console.log('\nYou lost!');
+        }
+      } else {
+        // Fallback: determine winner from status and player positions
+        if (gameState) {
+          const isPlayerX = String(gameState.playerXId) === String(this.userId);
+          const isPlayerO = String(gameState.playerOId) === String(this.userId);
+          
+          if ((normalizedStatus === 'X_WON' && isPlayerX) || (normalizedStatus === 'O_WON' && isPlayerO)) {
+            console.log('\nYou win!');
+          } else if ((normalizedStatus === 'X_WON' && isPlayerO) || (normalizedStatus === 'O_WON' && isPlayerX)) {
+            console.log('\nYou lost!');
+          } else {
+            // Last resort fallback
+            console.log('\nYou lost!');
+          }
+        } else {
+          console.log('\nYou lost!');
+        }
+      }
+    } else {
+      // Unknown status - should not happen, but handle gracefully
+      console.log('\nGame ended (unknown status)');
+    }
+
+    // Stop the game - return to room menu instead of continuing
+    this.showRoomMenu();
   }
 
   promptLogin() {

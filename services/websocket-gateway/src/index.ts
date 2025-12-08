@@ -334,13 +334,27 @@ async function handleMakeMove(ws: WebSocket, userId: string, roomId: string, mov
 
     // Check if game is over
     if (gameState.status !== 'playing') {
+      // Log full gameState to debug
+      console.log(`\n=== GAME OVER ===`);
+      console.log(`Status: ${gameState.status}`);
+      console.log(`GameState object:`, JSON.stringify(gameState, null, 2));
+      console.log(`playerXId: ${gameState.playerXId}, type: ${typeof gameState.playerXId}`);
+      console.log(`playerOId: ${gameState.playerOId}, type: ${typeof gameState.playerOId}`);
+      console.log(`MoveMaker userId: ${userId}, type: ${typeof userId}`);
+      
       let winner = null;
       if (gameState.status === 'X_WON') {
         winner = gameState.playerXId;
-        console.log(`Game over: X won. Winner ID: ${winner}, PlayerXId: ${gameState.playerXId}, MoveMaker: ${userId}`);
+        console.log(`X won. Winner ID: ${winner}, PlayerXId: ${gameState.playerXId}, MoveMaker: ${userId}`);
+        if (!winner) {
+          console.error(`ERROR: playerXId is null/undefined but status is X_WON!`);
+        }
       } else if (gameState.status === 'O_WON') {
         winner = gameState.playerOId;
-        console.log(`Game over: O won. Winner ID: ${winner}, PlayerOId: ${gameState.playerOId}, MoveMaker: ${userId}`);
+        console.log(`O won. Winner ID: ${winner}, PlayerOId: ${gameState.playerOId}, MoveMaker: ${userId}`);
+        if (!winner) {
+          console.error(`ERROR: playerOId is null/undefined but status is O_WON!`);
+        }
       } else if (gameState.status === 'DRAW') {
         console.log(`Game over: DRAW`);
       }
@@ -354,12 +368,17 @@ async function handleMakeMove(ws: WebSocket, userId: string, roomId: string, mov
         }
       };
 
-      console.log(`Sending gameOver message: status=${gameState.status}, winner=${winner}, moveMaker=${userId}`);
-      console.log(`GameState details: playerXId=${gameState.playerXId}, playerOId=${gameState.playerOId}`);
+      console.log(`\nSending gameOver message:`);
+      console.log(`  status: ${gameState.status}`);
+      console.log(`  winner: ${winner}`);
+      console.log(`  moveMaker: ${userId}`);
+      console.log(`  moveMaker is winner: ${winner === userId}`);
+      console.log(`  GameState.playerXId: ${gameState.playerXId}`);
+      console.log(`  GameState.playerOId: ${gameState.playerOId}`);
       
       // Send to both players explicitly
       sendMessage(ws, gameOverMessage);
-      console.log(`Sent gameOver to move maker ${userId} (isWinner: ${winner === userId})`);
+      console.log(`✓ Sent gameOver to move maker ${userId} (isWinner: ${winner === userId})`);
       
       if (room) {
         const opponentId = room.player1Id === userId ? room.player2Id : room.player1Id;
@@ -367,15 +386,20 @@ async function handleMakeMove(ws: WebSocket, userId: string, roomId: string, mov
           const opponentWs = clients.get(opponentId);
           if (opponentWs) {
             sendMessage(opponentWs, gameOverMessage);
-            console.log(`Sent gameOver to opponent ${opponentId} (isWinner: ${winner === opponentId})`);
+            console.log(`✓ Sent gameOver to opponent ${opponentId} (isWinner: ${winner === opponentId})`);
           } else {
-            console.warn(`Opponent ${opponentId} not found in clients map for gameOver`);
+            console.warn(`✗ Opponent ${opponentId} not found in clients map for gameOver`);
           }
+        } else {
+          console.warn(`✗ Opponent ID is null/undefined`);
         }
+      } else {
+        console.warn(`✗ Room info not available`);
       }
 
       // Also broadcast as backup
       broadcastToRoom(roomId, gameOverMessage);
+      console.log(`=== END GAME OVER ===\n`);
     }
   } catch (error: any) {
     if (error.response?.status === 400) {

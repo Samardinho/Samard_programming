@@ -105,7 +105,10 @@ function App() {
 
   const handleServerMessage = (msg: ServerMessage) => {
     setError('');
-    setMessage('');
+    // Don't clear message for gameOver - we want to show win/loss result
+    if (msg.type !== 'gameOver') {
+      setMessage('');
+    }
 
     switch (msg.type) {
       case 'loginSuccess':
@@ -174,12 +177,10 @@ function App() {
           });
           
           setGameState(newGameState);
-          // If we have gameState and room is active, go to game view
-          if (msg.payload.room && msg.payload.room.status === 'active') {
-            setView('game');
-          } else if (newGameState.status !== 'playing') {
-            setView('room');
-          }
+          // We always want to stay on the game view when we have a gameState,
+          // even when the game has just ended, so the players can see the
+          // final board and result.
+          setView('game');
         } else if (msg.payload.room) {
           // If room becomes active but no gameState yet, still go to game view
           // The gameState will be sent separately
@@ -229,10 +230,14 @@ function App() {
         setView('game');
         break;
 
-      case 'gameOver':
-        // Update game state first
-        if (msg.payload.gameState) {
-          const boardFromGameOver = msg.payload.gameState.board;
+      case 'gameOver': {
+        // 1) Update game state & board
+        const gameStateFromServer: GameState | undefined = msg.payload.gameState;
+        let updatedGameState: GameState | null = gameState;
+
+        if (gameStateFromServer) {
+          // Process board to ensure proper format
+          const boardFromGameOver = gameStateFromServer.board;
           let newBoardFromGameOver: (string | null)[][];
           
           if (boardFromGameOver && Array.isArray(boardFromGameOver) && boardFromGameOver.length === 3) {
@@ -251,53 +256,54 @@ function App() {
             newBoardFromGameOver = [[null, null, null], [null, null, null], [null, null, null]];
           }
           
-          setGameState({
-            ...msg.payload.gameState,
+          updatedGameState = {
+            ...gameStateFromServer,
             board: newBoardFromGameOver
-          });
+          };
+          setGameState(updatedGameState);
+        } else {
+          console.warn('gameOver without gameState:', msg);
         }
+
+        // 2) Work out status
+        const status: string | undefined =
+          msg.payload.status ?? updatedGameState?.status;
         
-        setView('room');
-        const winner = msg.payload.winner;
-        const status = msg.payload.status || msg.payload.gameState?.status;
-        
-        // Determine winner more reliably
-        let actualWinner = winner;
-        if (!actualWinner && status !== 'DRAW') {
-          // Fallback: determine winner from game state
-          if (status === 'X_WON' && msg.payload.gameState?.playerXId) {
-            actualWinner = msg.payload.gameState.playerXId;
-          } else if (status === 'O_WON' && msg.payload.gameState?.playerOId) {
-            actualWinner = msg.payload.gameState.playerOId;
+        // 3) Work out who I am (X or O) using the game state from the server
+        let mySymbol: 'X' | 'O' | null = null;
+        if (gameStateFromServer && userId != null) {
+          const uid = String(userId);
+          const xId = gameStateFromServer.playerXId != null ? String(gameStateFromServer.playerXId) : null;
+          const oId = gameStateFromServer.playerOId != null ? String(gameStateFromServer.playerOId) : null;
+          if (xId === uid) {
+            mySymbol = 'X';
+          } else if (oId === uid) {
+            mySymbol = 'O';
           }
         }
-        
-        // Debug logging
-        console.log('Game Over received:', {
-          status,
-          winner,
-          actualWinner,
-          userId,
-          playerXId: msg.payload.gameState?.playerXId,
-          playerOId: msg.payload.gameState?.playerOId,
-          isWinner: actualWinner === userId,
-          winnerType: typeof actualWinner,
-          userIdType: typeof userId
-        });
-        
-        // Determine message based on game result
+
+        // 4) Decide personalised message based on symbol + status
         if (status === 'DRAW') {
-          setMessage('🤝 It\'s a draw!');
-        } else if (actualWinner && userId && String(actualWinner) === String(userId)) {
-          // Use String() comparison to handle any type mismatches
-          setMessage('🎉 You won!');
-        } else if (actualWinner && userId) {
-          // There's a winner, but it's not the current user
-          setMessage('😢 You lost!');
+          setMessage(`It's a draw, ${username}!`);
+        } else if (status === 'X_WON' || status === 'O_WON') {
+          const winningSymbol: 'X' | 'O' = status === 'X_WON' ? 'X' : 'O';
+          if (mySymbol === winningSymbol) {
+            setMessage(`Congrats, ${username}! You win.`);
+          } else if (mySymbol === 'X' || mySymbol === 'O') {
+            setMessage(`Sorry, ${username}. You lost.`);
+          } else {
+            // Fallback if we couldn't determine the player's symbol
+            setMessage('Game ended');
+          }
         } else {
-          setMessage('⚠️ Game ended');
+          // truly unknown status
+          console.warn('Unknown gameOver status:', status, msg);
+          setMessage('Game ended');
         }
+        // 5) Stay on the game view so the final board/result remain visible
+        setView('game');
         break;
+      }
 
       case 'illegalMove':
         setError(msg.payload.message);
@@ -374,20 +380,30 @@ function App() {
   };
 
   const isMyTurn = () => {
-    if (!gameState || gameState.status !== 'playing') return false;
-    return (gameState.currentPlayer === 'X' && gameState.playerXId === userId) ||
-           (gameState.currentPlayer === 'O' && gameState.playerOId === userId);
+    if (!gameState || gameState.status !== 'playing' || !userId) return false;
+    const uid = String(userId);
+    const xId = gameState.playerXId != null ? String(gameState.playerXId) : null;
+    const oId = gameState.playerOId != null ? String(gameState.playerOId) : null;
+
+    return (gameState.currentPlayer === 'X' && xId === uid) ||
+           (gameState.currentPlayer === 'O' && oId === uid);
   };
 
   const getMySymbol = () => {
-    if (!gameState) return null;
-    return gameState.playerXId === userId ? 'X' : 'O';
+    if (!gameState || !userId) return null;
+    const uid = String(userId);
+    const xId = gameState.playerXId != null ? String(gameState.playerXId) : null;
+    const oId = gameState.playerOId != null ? String(gameState.playerOId) : null;
+
+    if (xId === uid) return 'X';
+    if (oId === uid) return 'O';
+    return null;
   };
 
   return (
     <div className="app">
       <div className="container">
-        <h1>🎮 Distributed Game System</h1>
+        <h1>Distributed Game System</h1>
 
         {message && <div className="message">{message}</div>}
         {error && <div className="error">{error}</div>}
