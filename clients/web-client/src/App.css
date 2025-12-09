@@ -195,6 +195,35 @@ button:disabled {
   font-size: 0.95rem;
 }
 
+.status-label {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.status-label-x {
+  background: radial-gradient(circle at top left, #f97373, #b91c1c);
+  color: #fef2f2;
+  box-shadow: 0 0 16px rgba(248, 113, 113, 0.75);
+}
+
+.status-label-o {
+  background: radial-gradient(circle at top left, #22d3ee, #0369a1);
+  color: #ecfeff;
+  box-shadow: 0 0 16px rgba(45, 212, 191, 0.75);
+}
+
+.status-label-draw {
+  background: radial-gradient(circle at top left, #a855f7, #6b21a8);
+  color: #faf5ff;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.75);
+}
+
 .board {
   margin: 24px auto 18px;
   padding: 8px;
