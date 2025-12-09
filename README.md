@@ -87,6 +87,7 @@ npm run start:gateway   # WebSocket Gateway
 ```bash
 cd clients/cli-client
 npm start
+
 ```
 
 #### Web Client
