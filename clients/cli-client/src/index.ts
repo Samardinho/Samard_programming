@@ -64,18 +64,18 @@ class GameClient {
       case 'loginSuccess':
         this.userId = message.payload.userId;
         this.username = message.payload.username;
-        console.log(`\n✓ Logged in as: ${this.username} (ID: ${this.userId})`);
+        console.log(`\nLogged in as: ${this.username} (ID: ${this.userId})`);
         this.showMainMenu();
         break;
 
       case 'loginError':
-        console.log(`\n✗ Login error: ${message.payload.message}`);
+        console.log(`\nLogin error: ${message.payload.message}`);
         this.promptLogin();
         break;
 
       case 'roomCreated':
         this.currentRoomId = message.payload.room.id;
-        console.log(`\n✓ Room created: ${message.payload.room.id}`);
+        console.log(`\nRoom created: ${message.payload.room.id}`);
         console.log(`Room name: ${message.payload.room.name}`);
         console.log(`Status: ${message.payload.room.status}`);
         this.showRoomMenu();
@@ -83,7 +83,7 @@ class GameClient {
 
       case 'roomJoined':
         this.currentRoomId = message.payload.room.id;
-        console.log(`\n✓ Joined room: ${message.payload.room.id}`);
+        console.log(`\nJoined room: ${message.payload.room.id}`);
         console.log(`Players: ${message.payload.room.player1Id ? 'Player 1' : 'None'}, ${message.payload.room.player2Id ? 'Player 2' : 'None'}`);
         console.log(`Status: ${message.payload.room.status}`);
         if (message.payload.room.status === 'active') {
@@ -135,7 +135,7 @@ class GameClient {
         break;
 
       case 'illegalMove':
-        console.log(`\n✗ Invalid move: ${message.payload.message}`);
+        console.log(`\nInvalid move: ${message.payload.message}`);
         this.showGameMenu();
         break;
 
@@ -152,7 +152,7 @@ class GameClient {
         break;
 
       case 'error':
-        console.log(`\n✗ Error: ${message.payload.message}`);
+        console.log(`\nError: ${message.payload.message}`);
         this.showMainMenu();
         break;
 
