@@ -318,6 +318,34 @@ function App() {
     return null;
   };
 
+  const getStatusLabel = () => {
+    if (!gameState) return '';
+    switch (gameState.status) {
+      case 'X_WON':
+        return 'X won';
+      case 'O_WON':
+        return 'O won';
+      case 'DRAW':
+        return 'Draw';
+      default:
+        return gameState.status;
+    }
+  };
+
+  const getStatusClassName = () => {
+    if (!gameState) return 'status-label';
+    switch (gameState.status) {
+      case 'X_WON':
+        return 'status-label status-label-x';
+      case 'O_WON':
+        return 'status-label status-label-o';
+      case 'DRAW':
+        return 'status-label status-label-draw';
+      default:
+        return 'status-label';
+    }
+  };
+
   return (
     <div className="app">
       <div className="container">
@@ -405,7 +433,10 @@ function App() {
             <div className="game-info">
               <p>Your symbol: <strong>{getMySymbol()}</strong></p>
               <p>Current player: <strong>{gameState.currentPlayer}</strong> (X always starts)</p>
-              <p>Status: <strong>{gameState.status}</strong></p>
+              <p>
+                Status:
+                <span className={getStatusClassName()}>{getStatusLabel()}</span>
+              </p>
             </div>
 
             {/* Display the board after each turn */}
